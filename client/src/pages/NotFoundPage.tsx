@@ -1,0 +1,3 @@
+import { Box, Button, Container, Typography } from '@mui/material';
+import { Link } from 'react-router-dom';
+export function NotFoundPage() { return <Container maxWidth="sm"><Box textAlign="center" py={{ xs: 12, md: 18 }}><Typography color="primary.main" fontWeight={750}>404</Typography><Typography variant="h1" fontSize="clamp(2.3rem, 7vw, 4.25rem)" mt={1}>This page is off the map.</Typography><Typography color="text.secondary" mt={2} mb={4}>The link may be outdated, or the page has moved.</Typography><Button component={Link} to="/" variant="contained">Back to ModelMeter</Button></Box></Container>; }

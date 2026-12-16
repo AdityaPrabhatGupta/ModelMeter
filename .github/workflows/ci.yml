@@ -1,0 +1,16 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck --workspace=server
+      - run: npm test --workspace=server
+      - run: npm run build --workspace=server
+      - run: npm run typecheck --workspace=client
+      - run: npm test --workspace=client
+      - run: npm run build --workspace=client

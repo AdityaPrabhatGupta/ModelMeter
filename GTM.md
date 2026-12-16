@@ -1,0 +1,11 @@
+# Go-to-market plan
+
+ModelMeter’s initial audience is teams already spending enough on LLM APIs that provider choice, prompt reuse, batch eligibility, and routing are operational decisions rather than experiments. The primary users are platform engineers, AI product engineers, and technical finance partners. The first message is not “AI benchmarking”; it is transparent cost visibility. Teams should be able to enter known workload facts, see the arithmetic behind a result, and understand where a recommendation depends on an explicit assumption.
+
+The acquisition path begins with a public landing page and a no-account-required analyzer. The main call to action is a manual workload analysis. AI-assisted intake is supportive rather than required: extracted data is reviewed and confirmed before it reaches the calculator. This keeps the product useful even when the AI service is unavailable or a prospect prefers not to describe usage in free text.
+
+The conversion event is an explicit save/share action followed by optional lead capture on a public report. The form asks only for a work email plus optional company, role, and spend range. Confirmation email is transactional, not a claim that a sales process has started. This low-friction approach suits an early product where value should be visible before a contact exchange.
+
+Early distribution should focus on technical content that teaches a narrow, verifiable lesson: why cache rates cannot be assumed, why batch discounts apply only to eligible traffic, or why savings levers should be sequential. Each article can link to a matching analyzer scenario without promising benchmark equivalence. Outreach should target practitioners who already discuss provider bills, internal routing, or evaluation trade-offs. Customer conversations remain an explicit prerequisite before claiming product-market evidence.
+
+Success in the first phase means qualified analysis completion, saved reports, and consented leads—not vanity traffic. Pricing data must be refreshed before campaigns reference a provider rate. Claims about savings remain estimates based on submitted workloads and documented prices, with the Meterline 20% capacity figure visibly labelled as an assignment assumption.

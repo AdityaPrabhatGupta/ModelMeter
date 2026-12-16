@@ -1,0 +1,4 @@
+import { env } from '../config/env.js';
+export interface EmailClient { send(to: string, subject: string, html: string): Promise<void>; }
+export class ResendEmailClient implements EmailClient { async send(to: string, subject: string, html: string): Promise<void> { if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new Error('Email is not configured.'); const response = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, html }) }); if (!response.ok) throw new Error('Email provider rejected delivery.'); } }
+export const confirmationHtml = (): string => '<div style="font-family:Arial,sans-serif;color:#101827"><h1>Thanks for connecting with ModelMeter</h1><p>We received your details. Your AI cost analysis is ready whenever you are.</p></div>';

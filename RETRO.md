@@ -1,0 +1,21 @@
+# Retrospective
+
+## 1. What was the most important product decision?
+
+The most important decision was to keep cost analysis deterministic and separate it from AI-assisted intake. The calculator accepts explicit, validated workload fields and runs against a centralized pricing catalogue plus tier eligibility metadata. The AI feature only creates a reviewable draft; it cannot silently append a workload, replace manual values, calculate savings, or claim a missing model price. This separation makes the results explainable and lets manual analysis continue when an LLM key, budget, or provider is unavailable. It also created a useful boundary for testing: cost-engine tests use controlled fixtures rather than live providers, while extraction tests mock the external model. That boundary matters more than adding a superficially sophisticated conversational interface because the product’s core claim is clarity around cost, not autonomous model selection.
+
+## 2. What technical trade-off would you revisit?
+
+I would revisit the initial decision to leave persistence and rate limiting as future work. The later MongoDB hardening introduced transactions, reservations, TTL windows, and fail-closed behavior after the core flows existed. Designing those operational boundaries from the first API route would have reduced rewiring and made local development expectations clearer. MongoDB transactions also require a replica-set deployment, which cannot be fully reproduced in this workspace without credentials or a suitable test service. A future iteration should add a transaction-capable integration environment to CI or a separately documented verification job, rather than relying only on mocked seams. The current code intentionally fails closed when the shared store is unavailable; that is safer, but can surprise a developer who starts the API without MongoDB.
+
+## 3. What did testing reveal?
+
+Fixture-based tests exposed the value of keeping prices and tier placements injectable. They verify input/output arithmetic, caching, batch eligibility, routing, sequential savings, unavailable prices, aggregate totals, and annualization without depending on changing external price pages. Tests also proved that a public report DTO can omit database identifiers and that crawler responses contain metadata without React execution. The final suite remains limited: it mocks email and LLM providers, and it does not execute MongoDB transactions against Atlas. Therefore, code-level coverage is not evidence of live deployment health. This distinction is documented in `TESTS.md` and `AUDIT.md` rather than hidden behind a broad “all tests passed” statement.
+
+## 4. What would you do before a real launch?
+
+Before a real launch, I would verify every external dependency: deploy the Vercel client and Render API, connect a transaction-capable MongoDB Atlas cluster, set production CORS and public URLs, and execute the manual workflow with a test mailbox. I would inspect crawler HTML and SVG previews from the deployed API, not just the React route. I would run concurrent rate-limit and budget requests against the shared database, review logs for sensitive data, and rotate any development keys. I would also refresh all provider pricing from official sources and capture the revision date. Finally, I would conduct genuine customer interviews before deciding on packaging, threshold-based recommendations, or sales outreach.
+
+## 5. What role did AI coding tools play?
+
+AI coding assistance was used to accelerate repository inspection, implementation, documentation drafting, test scaffolding, and command execution. It did not provide production credentials, customer conversations, deployment access, or evidence that an external service behaved as expected. Generated suggestions were checked against the existing contracts and automated test results, and unsupported claims are marked as needing verification. The use of AI tooling does not remove the need for human review of pricing data, security posture, legal/privacy obligations, customer research, or operational deployment. This project deliberately documents these boundaries because a polished interface or passing unit test is not the same as validated production behavior.

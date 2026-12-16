@@ -1,0 +1,4 @@
+import { InferSchemaType, Schema, model } from 'mongoose';
+const workloadLineSchema = new Schema({ report: { type: Schema.Types.ObjectId, ref: 'Report', required: true, index: true }, provider: { type: String, required: true, trim: true }, model: { type: String, required: true, trim: true }, monthlyRequests: { type: Number, required: true, min: 0 }, averageInputTokens: { type: Number, required: true, min: 0 }, averageOutputTokens: { type: Number, required: true, min: 0 }, taskType: { type: String, required: true }, qualityRequirement: { type: String, required: true }, repeatedPrefixPercentage: { type: Number, required: true, min: 0, max: 100 }, batchEligiblePercentage: { type: Number, required: true, min: 0, max: 100 } }, { timestamps: true });
+export type WorkloadLineDocument = InferSchemaType<typeof workloadLineSchema>;
+export const WorkloadLine = model('WorkloadLine', workloadLineSchema);

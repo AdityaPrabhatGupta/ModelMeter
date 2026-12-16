@@ -1,0 +1,5 @@
+export type Provider = 'openai' | 'anthropic' | 'google-gemini' | 'mistral' | 'deepseek' | 'groq';
+export type TaskType = 'chat' | 'classification' | 'summarisation' | 'code-generation' | 'rag' | 'agentic';
+export type QualityRequirement = 'frontier' | 'good-enough' | 'cheapest';
+export interface AnalyzeRequest { workloads: Array<{ provider: Provider; model: string; monthlyRequests: number; averageInputTokens: number; averageOutputTokens: number; taskType: TaskType; qualityRequirement: QualityRequirement; repeatedPrefixPercentage: number; batchEligiblePercentage: number; }>; routingEasyTrafficShare?: number; }
+export interface CostAnalysis { currentMonthlyCost: number; optimizedMonthlyCost: number; monthlySavings: number; annualSavings: number; lines: Array<{ workload: AnalyzeRequest['workloads'][number]; current: { input: number; output: number; total: number }; optimizedMonthlyCost: number | null; savings: { modelDowngrade: number; promptCaching: number; batch: number; routing: number; committedCapacity: number }; recommendedModel?: string; warnings: string[]; }>; configuration: { routingEasyTrafficShare: number; committedCapacityDiscount: number }; }

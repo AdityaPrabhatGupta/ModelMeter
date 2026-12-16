@@ -1,0 +1,8 @@
+import { Lead } from '../models/Lead.js';
+import { Report } from '../models/Report.js';
+import { ResendEmailClient, confirmationHtml, type EmailClient } from './emailService.js';
+import { env } from '../config/env.js';
+export interface LeadInput { email: string; companyName?: string; role?: string; monthlyLlmSpendBand?: string; reportShareId?: string; }
+export class LeadsService { constructor(private readonly email: EmailClient = new ResendEmailClient()) {} async create(input: LeadInput): Promise<'created' | 'duplicate'> { const existing = await Lead.findOne({ email: input.email }).exec(); if (existing) return 'duplicate'; const report = input.reportShareId ? await Report.findOne({ shareId: input.reportShareId }).select('_id').exec() : null; try { await Lead.create({ email: input.email, companyName: input.companyName || undefined, role: input.role || undefined, monthlyLlmSpendBand: input.monthlyLlmSpendBand || undefined, report: report?._id }); } catch (error: unknown) { if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) return 'duplicate'; throw error; } try { await this.email.send(input.email, 'Your ModelMeter analysis', confirmationHtml()); if (envNotification()) await this.email.send(envNotification()!, 'New ModelMeter lead', `<p>New lead received.</p>`); await Lead.updateOne({ email: input.email }, { confirmationEmailSentAt: new Date() }).exec(); } catch { /* Persistence succeeds even if delivery fails. */ } return 'created'; } }
+const envNotification = (): string | undefined => env.EMAIL_NOTIFICATION_TO;
+export const leadsService = new LeadsService();

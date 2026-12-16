@@ -1,0 +1,5 @@
+import type { Request, Response } from 'express';
+import { aiIntakeService } from '../services/aiIntake/aiIntakeService.js';
+import { AiIntakeError } from '../services/aiIntake/types.js';
+import { parseWorkloadRequestSchema } from '../validators/aiIntakeValidator.js';
+export async function parseWorkload(request: Request, response: Response): Promise<void> { const parsed = parseWorkloadRequestSchema.safeParse(request.body); if (!parsed.success) { response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Description must be between 1 and 5,000 characters.', details: parsed.error.flatten() } }); return; } try { const result = await aiIntakeService.parse(parsed.data.description, request.ip ?? 'unknown'); response.status(200).json(result); } catch (error) { if (error instanceof AiIntakeError) { response.status(error.status).json({ error: { code: error.code, message: error.message } }); return; } response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.' } }); } }

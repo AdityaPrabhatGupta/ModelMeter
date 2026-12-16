@@ -1,0 +1,11 @@
+import request from 'supertest';
+import { describe, expect, it, vi } from 'vitest';
+import { app } from '../app.js';
+import { reportsService, type PublicReport } from '../services/reportsService.js';
+
+const report: PublicReport = { shareId: 'rpt_abcdefghijklmnopqrstuvwxyz123456', createdAt: '2026-12-15T00:00:00.000Z', analysis: { currentMonthlyCost: 10, optimizedMonthlyCost: 6, monthlySavings: 4, annualSavings: 48, configuration: { routingEasyTrafficShare: .7, committedCapacityDiscount: .2 }, lines: [] }, pricingSnapshot: [], calculationMetadata: { engineVersion: 'cost-engine-v1', savedAt: '2026-12-15T00:00:00.000Z', assumptions: { routingEasyTrafficShare: .7, committedCapacityDiscount: .2, committedCapacityLabel: '20% Meterline committed-capacity assignment assumption' } } };
+const workload = { provider: 'openai', model: 'gpt-6.3-astra', monthlyRequests: 1, averageInputTokens: 1, averageOutputTokens: 1, taskType: 'chat', qualityRequirement: 'good-enough', repeatedPrefixPercentage: 0, batchEligiblePercentage: 0 };
+describe('report routes', () => {
+  it('fails closed for report creation when the shared rate-limit store is unavailable', async () => { const save = vi.spyOn(reportsService, 'save').mockResolvedValueOnce(report); const response = await request(app).post('/api/reports').send({ workloads: [workload], internal: true }); expect(response.status).toBe(503); expect(response.body.error.code).toBe('RATE_LIMIT_STORE_UNAVAILABLE'); expect(save).not.toHaveBeenCalled(); });
+  it('returns a public DTO and crawler-ready metadata without database identifiers', async () => { vi.spyOn(reportsService, 'getPublic').mockResolvedValue(report); const api = await request(app).get(`/api/reports/${report.shareId}`); expect(api.status).toBe(200); expect(api.body).toMatchObject({ shareId: report.shareId, analysis: { monthlySavings: 4 } }); expect(api.body).not.toHaveProperty('_id'); const social = await request(app).get(`/reports/${report.shareId}`).set('user-agent', 'facebookexternalhit/1.1'); expect(social.status).toBe(200); expect(social.text).toContain('og:image'); const browser = await request(app).get(`/reports/${report.shareId}`); expect(browser.status).toBe(302); expect(browser.headers.location).toContain(`/reports/${report.shareId}`); });
+});

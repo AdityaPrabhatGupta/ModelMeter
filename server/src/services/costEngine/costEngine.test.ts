@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeWorkload, analyzeWorkloads, calculateBatchSavings, calculateCachingSavings, calculateTokenCost, selectCheapestEligible } from './index.js';
+import type { ModelPrice } from '../../data/pricing/types.js';
+import type { Workload } from './index.js';
+import { analyzeCostSchema } from '../../validators/costValidator.js';
+const fixturePrice: ModelPrice = { id: 'fixture-pro', provider: 'openai', displayName: 'Fixture Pro', tier: 'flagship', inputPerMillion: 2, outputPerMillion: 8, cacheWritePerMillion: 2.5, cacheReadPerMillion: .2, batchInputPerMillion: 1, batchOutputPerMillion: 4, contextWindow: 1000, pricingUrl: 'https://example.test/pricing', verifiedAt: 'test-fixture' };
+const workload: Workload = { provider: 'openai', model: 'fixture-pro', monthlyRequests: 100, averageInputTokens: 1000, averageOutputTokens: 500, taskType: 'chat', qualityRequirement: 'good-enough', repeatedPrefixPercentage: 40, batchEligiblePercentage: 50 };
+const cheap = { ...fixturePrice, id: 'fixture-cheap', inputPerMillion: 1, outputPerMillion: 1, cacheWritePerMillion: 1.25, cacheReadPerMillion: .1, batchInputPerMillion: .5, batchOutputPerMillion: .5 };
+const micro = { ...fixturePrice, id: 'fixture-micro', inputPerMillion: .25, outputPerMillion: .25, cacheWritePerMillion: .3, cacheReadPerMillion: .03, batchInputPerMillion: .125, batchOutputPerMillion: .125 };
+const placements = [{ provider: 'openai' as const, model: 'fixture-cheap', tasks: ['chat'] as const, qualities: ['good-enough', 'cheapest'] as const, evidenceUrl: 'https://example.test/evidence' }, { provider: 'openai' as const, model: 'fixture-micro', tasks: ['chat'] as const, qualities: ['cheapest'] as const, evidenceUrl: 'https://example.test/evidence' }];
+describe('cost engine using test fixtures only', () => {
+ it('calculates input token cost', () => expect(calculateTokenCost(workload, fixturePrice).input).toBeCloseTo(.2));
+ it('calculates output token cost', () => expect(calculateTokenCost(workload, fixturePrice).output).toBeCloseTo(.4));
+ it('calculates combined monthly cost', () => expect(calculateTokenCost(workload, fixturePrice).total).toBeCloseTo(.6));
+ it('selects the cheapest eligible fixture model', () => { const cheap = { ...fixturePrice, id: 'fixture-cheap', inputPerMillion: 1, outputPerMillion: 1 }; const result = selectCheapestEligible(workload, fixturePrice, [fixturePrice, cheap], [{ provider: 'openai', model: 'fixture-cheap', tasks: ['chat'], qualities: ['good-enough'], evidenceUrl: 'https://example.test/evidence' }]); expect(result?.id).toBe('fixture-cheap'); });
+ it('calculates prompt-caching savings', () => expect(calculateCachingSavings(workload, fixturePrice)).toBeGreaterThan(0));
+ it('calculates batch savings', () => expect(calculateBatchSavings(workload, fixturePrice, .5)).toBeCloseTo(.15));
+ it('does not calculate caching with unavailable fixture data', () => expect(calculateCachingSavings(workload, { ...fixturePrice, cacheWritePerMillion: null })).toBeNull());
+ it('handles zero requests', () => expect(calculateTokenCost({ ...workload, monthlyRequests: 0 }, fixturePrice).total).toBe(0));
+ it('calculates multiple fixture workload lines', () => expect(analyzeWorkloads([workload, { ...workload, monthlyRequests: 10 }], { models: [fixturePrice, cheap, micro], placements }).lines).toHaveLength(2));
+ it('keeps aggregate monthly and annual totals consistent with workload lines', () => { const result = analyzeWorkloads([workload, { ...workload, monthlyRequests: 10 }], { models: [fixturePrice, cheap, micro], placements }); expect(result.currentMonthlyCost).toBeCloseTo(result.lines.reduce((sum, line) => sum + line.current.total, 0)); expect(result.optimizedMonthlyCost).toBeCloseTo(result.lines.reduce((sum, line) => sum + (line.optimizedMonthlyCost ?? 0), 0)); expect(result.annualSavings).toBeCloseTo(result.monthlySavings * 12); });
+ it('applies routing and committed-capacity savings sequentially', () => { const result = analyzeWorkload(workload, { models: [fixturePrice, cheap, micro], placements, routingEasyTrafficShare: .7, committedCapacityDiscount: .2 }); expect(result.savings.routing).toBeGreaterThan(0); expect(result.savings.committedCapacity).toBeGreaterThan(0); });
+ it('prevents double counting by keeping savings within original cost', () => { const result = analyzeWorkload(workload, { models: [fixturePrice, cheap, micro], placements }); expect(Object.values(result.savings).reduce((sum, value) => sum + value, 0)).toBeLessThanOrEqual(result.current.total); });
+ it('returns an unavailable-pricing warning', () => expect(analyzeWorkload({ ...workload, model: 'missing' }, { models: [fixturePrice], placements }).warnings[0]).toMatch(/Pricing is unavailable/));
+ it('rejects invalid workload input', () => expect(analyzeCostSchema.safeParse({ workloads: [{ ...workload, repeatedPrefixPercentage: 101 }] }).success).toBe(false));
+});

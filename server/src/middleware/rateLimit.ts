@@ -1,0 +1,3 @@
+import type { Request, Response, NextFunction } from 'express';
+import { consumeRateLimit } from '../services/mongoRateLimit.js';
+export function rateLimit(scope: string, limit: number, windowMs: number) { return async (request: Request, response: Response, next: NextFunction): Promise<void> => { try { if (!await consumeRateLimit(scope, request.ip ?? 'unknown', limit, windowMs)) { response.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' } }); return; } next(); } catch { response.status(503).json({ error: { code: 'RATE_LIMIT_STORE_UNAVAILABLE', message: 'This service is temporarily unavailable. Please try again.' } }); } }; }

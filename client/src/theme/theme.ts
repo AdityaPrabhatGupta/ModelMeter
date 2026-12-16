@@ -1,0 +1,8 @@
+import { createTheme } from '@mui/material/styles';
+
+export const theme = createTheme({
+  palette: { mode: 'light', primary: { main: '#526FE5', dark: '#263B63', light: '#E8ECFF', contrastText: '#fff' }, secondary: { main: '#8B78F6' }, background: { default: '#F5F7FB', paper: '#FFFFFF' }, text: { primary: '#101827', secondary: '#5F6D85' }, divider: '#E4E9F1', success: { main: '#178365' }, warning: { main: '#B86B0E' } },
+  shape: { borderRadius: 14 },
+  typography: { fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', h1: { fontFamily: '"Space Grotesk", Inter, sans-serif', fontSize: 'clamp(2.75rem, 6vw, 5.5rem)', fontWeight: 650, lineHeight: .98, letterSpacing: '-.065em' }, h2: { fontFamily: '"Space Grotesk", Inter, sans-serif', fontSize: 'clamp(2rem, 4vw, 3.35rem)', fontWeight: 650, lineHeight: 1.05, letterSpacing: '-.055em' }, h3: { fontFamily: '"Space Grotesk", Inter, sans-serif', fontWeight: 650, letterSpacing: '-.03em' }, button: { textTransform: 'none', fontWeight: 650, letterSpacing: '-.01em' } },
+  components: { MuiCssBaseline: { styleOverrides: { body: { backgroundColor: '#F5F7FB' }, '@media (prefers-reduced-motion: no-preference)': { '*': { scrollBehavior: 'smooth' } }, '.tabular': { fontVariantNumeric: 'tabular-nums' } } }, MuiButton: { styleOverrides: { root: { borderRadius: 10, padding: '10px 17px', transition: 'transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease' }, contained: { boxShadow: '0 8px 18px rgba(82,111,229,.20)', '&:hover': { boxShadow: '0 11px 24px rgba(82,111,229,.26)', transform: 'translateY(-1px)' } } } }, MuiPaper: { styleOverrides: { outlined: { borderColor: '#E4E9F1' }, root: { backgroundImage: 'none' } } } }
+});

@@ -1,0 +1,13 @@
+{
+  "name": "modelmeter",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev": "npm run dev --workspace=client",
+    "dev:client": "npm run dev --workspace=client",
+    "dev:server": "npm run dev --workspace=server",
+    "build": "npm run build --workspace=client && npm run build --workspace=server",
+    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=server"
+  }
+}
