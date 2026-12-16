@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import { env } from './config/env.js';
+import { env, normalizeOrigin } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { healthRouter } from './routes/healthRoutes.js';
@@ -9,17 +9,26 @@ import { aiIntakeRouter } from './routes/aiIntakeRoutes.js';
 import { publicReportRouter, reportRouter } from './routes/reportRoutes.js';
 import { leadRouter } from './routes/leadRoutes.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
-export const app = express();
-app.use(cors({ origin: env.CLIENT_URL }));
-app.set('trust proxy', 1);
-app.use(securityHeaders);
-app.use(express.json({ limit: '1mb' }));
-app.use(requestLogger);
-app.use('/api', healthRouter);
-app.use('/api', costRouter);
-app.use('/api', aiIntakeRouter);
-app.use('/api', reportRouter);
-app.use('/api', leadRouter);
-app.use(publicReportRouter);
-app.use(notFoundHandler);
-app.use(errorHandler);
+
+/**
+ * Builds the Express application with normalized single-origin CORS and API routes.
+ */
+export function createApp(clientOrigin: string = env.CLIENT_URL): express.Express {
+  const instance = express();
+  instance.use(cors({ origin: normalizeOrigin(clientOrigin) }));
+  instance.set('trust proxy', 1);
+  instance.use(securityHeaders);
+  instance.use(express.json({ limit: '1mb' }));
+  instance.use(requestLogger);
+  instance.use('/api', healthRouter);
+  instance.use('/api', costRouter);
+  instance.use('/api', aiIntakeRouter);
+  instance.use('/api', reportRouter);
+  instance.use('/api', leadRouter);
+  instance.use(publicReportRouter);
+  instance.use(notFoundHandler);
+  instance.use(errorHandler);
+  return instance;
+}
+
+export const app = createApp();
