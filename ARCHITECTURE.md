@@ -8,7 +8,7 @@ ModelMeter has a separate React client and Express API. The browser owns present
 flowchart LR
   Browser[React + Vite client] -->|HTTPS / JSON| API[Express API]
   API -->|Mongoose| Mongo[(MongoDB Atlas)]
-  API -. planned .-> LLM[LLM intake provider]
+  API -->|Groq-compatible API| LLM[Groq AI intake]
   API -. planned .-> Resend[Resend email]
 ```
 
@@ -18,7 +18,7 @@ The client will call versioned API endpoints under `/api`. TanStack Query is ava
 
 ## Database
 
-Mongoose models persist immutable `reports`, optional `leads`, fixed-window `ratelimitwindows`, `llmdailybudgets`, and `llmbudgetreservations`. Reports retain an immutable analysis/pricing snapshot; optional leads may reference a report privately. The rate window has a TTL index; budget reservations are retained for settlement/recovery auditing. This project uses MongoDB and Mongoose as an assignment implementation decision.
+Mongoose models persist immutable `reports`, optional `leads`, fixed-window `ratelimitwindows`, `groqdailyquotas`, and `groqquotareservations`. Reports retain an immutable analysis/pricing snapshot; optional leads may reference a report privately. The rate window has a TTL index; quota reservations are retained for settlement/recovery auditing. This project uses MongoDB and Mongoose as an assignment implementation decision.
 
 ## Choices and trade-offs
 
@@ -58,6 +58,6 @@ AI extraction drafts are also client-only and are kept separate from the React H
 
 ## AI workload intake
 
-`POST /api/ai/parse-workload` is a server-only OpenAI Responses API integration using JSON-schema structured output and a configurable `LLM_MODEL` (default `gpt-4o-mini`). It does not call the cost engine or persist anything. The request is limited to 5,000 characters and the extraction response is independently validated with Zod before it leaves the API. Missing facts are `null` and include field-source metadata, clarification questions, and warnings.
+`POST /api/ai/parse-workload` is a server-only Groq OpenAI-compatible Chat Completions integration using configurable `GROQ_MODEL` (default `openai/gpt-oss-20b`). It attempts JSON Schema structured output first; if Groq rejects strict schema mode for the configured model, it retries once with JSON mode and independently validates the result with Zod. It does not call the cost engine or persist anything. The request is limited to 5,000 characters and the extraction response is independently validated with Zod before it leaves the API. Missing facts are `null` and include field-source metadata, clarification questions, and warnings.
 
-The endpoint uses MongoDB-backed rate limiting and UTC daily budget documents. Before calling a provider, the service reserves the configured maximum input and output token cost in a transaction only when `actual + reserved + new reservation <= $5`. Provider usage settles the reservation to actual cost; absent usage (including timeouts) conservatively settles the maximum reservation. A reservation can settle only once, and expired pending reservations are released at startup and before new reservations. MongoDB Atlas must support transactions (replica set). This gives cross-instance atomic reservation when transactions are available; a provider charge that survives a process crash before settlement remains conservatively reserved until recovery.
+The endpoint uses MongoDB-backed rate limiting and UTC daily Groq quota documents. Before calling Groq, the service atomically reserves one configured request and `GROQ_MAX_INPUT_TOKENS + LLM_MAX_OUTPUT_TOKENS` only when both configured daily limits permit it. Provider usage settles a reservation to returned token use; absent usage (including timeouts) conservatively settles the maximum reservation. A reservation can settle only once, and expired pending reservations release their token reservation at startup and before new reservations; request count remains consumed. MongoDB Atlas must support transactions (replica set). This gives cross-instance atomic quota reservation when transactions are available; a process crash before settlement is recovered after the reservation TTL, with the unavoidable ambiguity of whether the provider completed the in-flight call.

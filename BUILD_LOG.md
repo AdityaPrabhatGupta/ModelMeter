@@ -57,3 +57,5 @@
 **Verification status:** Local type checks, tests, and production builds were run. Live MongoDB transaction/concurrency, deployed health/CORS/social-preview, Resend, and desktop/mobile browser verification remain manual tasks.
 
 **Compliance follow-up:** Added strict UI-only savings thresholds using the API-returned monthly savings: below $50 shows limited opportunities; above $1,000 invites non-guaranteed Meterline exploration under the existing 20% assignment assumption.
+
+**Provider migration follow-up:** Replaced the OpenAI parser dependency with Groq's OpenAI-compatible Chat Completions API. The parser attempts strict JSON Schema output with `openai/gpt-oss-20b`, falls back to JSON mode when the configured model rejects strict mode, and continues to validate every response with the existing Zod schema. MongoDB safeguards now reserve configurable Groq requests and tokens instead of fictional dollar spend; limits must be set from the active Groq account.

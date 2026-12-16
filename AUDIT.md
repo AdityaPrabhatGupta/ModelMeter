@@ -5,7 +5,7 @@
 | Deterministic multi-provider analysis | `server/src/services/costEngine`, pricing catalogue, tier data | 14 fixture-based engine tests | Complete in automated tests |
 | Provider pricing provenance | `PRICING_SOURCES.md`, catalogue `verifiedAt` | Static review; dated 2026-12-15 | Needs periodic external re-verification |
 | Review-first AI intake | AI controller/service, `AiIntakeReview.tsx` | 18 backend and 6 analyzer tests | Complete in automated tests |
-| $5 LLM cap | `llmBudgetService.ts` | Unit seams cover reserve rejection/settlement; no live Atlas test | Needs external Mongo verification |
+| Groq daily request/token quotas | `groqQuotaService.ts` | Provider and service seams cover reserve rejection/settlement; no live Atlas test | Needs external Mongo verification |
 | Public immutable report | Report model/service/controllers | Report service and route tests | Complete in automated tests |
 | Social metadata/SVG | `reportController.ts` | Crawler route test; HTML/SVG generation test | Complete in automated tests; public hosting unverified |
 | Lead capture and email | lead model/controller/service and `LeadCapture.tsx` | Lead schema tests; email behavior is mocked | Needs live Mongo/Resend verification |
@@ -28,4 +28,4 @@ The engine uses documented model prices, calculates input and output separately,
 3. Verify `/api/health`, CORS from the Vercel domain, and a saved public report in a fresh browser.
 4. Inspect the initial crawler HTML and dynamic SVG URL, not only the React page.
 5. Exercise lead persistence and optional Resend delivery with a test mailbox.
-6. Run concurrent requests against the Atlas deployment to verify shared rate windows and budget transactions.
+6. Run concurrent requests against the Atlas deployment to verify shared rate windows and Groq quota transactions.

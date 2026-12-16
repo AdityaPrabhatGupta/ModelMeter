@@ -19,7 +19,7 @@ LLM usage spans providers, task types, token volumes, and quality expectations. 
 - Review-first AI workload extraction; it never silently changes manual workloads.
 - Immutable saved analysis snapshots, public read-only reports, and crawler-ready social previews.
 - Optional lead capture and server-side transactional email.
-- MongoDB-backed rate windows and UTC LLM budget reservations for protected production endpoints.
+- MongoDB-backed rate windows and UTC Groq request/token quota reservations for protected production endpoints.
 
 ## Structure
 
@@ -51,7 +51,9 @@ npm run build --workspace=client
 
 ## Environment
 
-`MONGODB_URI` is required for reports and lead capture. Set `CLIENT_URL`, `PUBLIC_API_URL`, `MONGODB_URI`, `LLM_API_KEY`, `LLM_INPUT_PRICE_PER_MILLION`, `LLM_OUTPUT_PRICE_PER_MILLION`, `RESEND_API_KEY`, and `EMAIL_FROM` in the API environment as applicable. `EMAIL_NOTIFICATION_TO` is optional. Keep all secrets server-side; only `VITE_API_URL` belongs in the Vercel client environment.
+`MONGODB_URI` is required for reports, lead capture, and protected AI parsing. To enable AI parsing, set `AI_PROVIDER=groq`, `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_DAILY_REQUEST_LIMIT`, and `GROQ_DAILY_TOKEN_LIMIT`; set limits from the active Groq account rather than assuming a free-tier allowance. `GROQ_MAX_INPUT_TOKENS` and `LLM_MAX_OUTPUT_TOKENS` define the maximum tokens reserved per request. Set `CLIENT_URL`, `PUBLIC_API_URL`, `RESEND_API_KEY`, and `EMAIL_FROM` as applicable. `EMAIL_NOTIFICATION_TO` is optional. Keep all secrets server-side; only `VITE_API_URL` belongs in the Vercel client environment.
+
+The default `GROQ_MODEL=openai/gpt-oss-20b` was selected because Groq documents it as a strict JSON Schema structured-output model. The parser still falls back to JSON object mode and performs Zod validation itself if strict mode is unavailable for a configured replacement model. Create and keep `GROQ_API_KEY` only in the server environment; see Groq's [compatibility guide](https://console.groq.com/docs/openai) and [structured-output model list](https://console.groq.com/docs/structured-outputs).
 
 Lead capture is available on public report pages. It accepts an email and optional company, role, and spend band; emails are normalized and deduplicated. A saved lead remains stored if transactional email is unavailable. Resend is used only when both `RESEND_API_KEY` and `EMAIL_FROM` are configured.
 
@@ -59,7 +61,7 @@ Lead capture is available on public report pages. It accepts an email and option
 
 Deploy the Vite `client` to Vercel (`npm run build --workspace=client`, output `client/dist`) and set `VITE_API_URL=https://your-api/api`. Deploy `server` to Render (`npm run build --workspace=server`, start `npm run start --workspace=server`) with a MongoDB Atlas URI. Configure `CLIENT_URL` to the Vercel origin and `PUBLIC_API_URL` to the Render API origin; then verify `GET /api/health` and a saved public report manually. No deployment URL is claimed in this repository.
 
-The API uses strict JSON input validation, a 1 MB body cap, restrictive CORS, security headers, and MongoDB-backed fixed-window limits for lead creation, report creation, and AI parsing. Set `RATE_LIMIT_KEY_SALT` to a random server secret; raw IP addresses are not stored. AI budget accounting uses UTC and MongoDB transactions: each request reserves configured maximum input/output cost before the provider is called, then settles to actual usage or conservatively settles the maximum when usage is unavailable. Abandoned pending reservations are recovered after their TTL at startup and before new reservations. MongoDB Atlas must be a transaction-capable replica set; protected endpoints fail closed if MongoDB is unavailable.
+The API uses strict JSON input validation, a 1 MB body cap, restrictive CORS, security headers, and MongoDB-backed fixed-window limits for lead creation, report creation, and AI parsing. Set `RATE_LIMIT_KEY_SALT` to a random server secret; raw IP addresses are not stored. Groq accounting uses UTC and MongoDB transactions: each parse reserves one request plus configured maximum input/output tokens before the provider is called, then settles to returned token usage or conservatively settles the maximum when usage is unavailable. Pending reservations are released after their TTL at startup and before new reservations. MongoDB Atlas must be a transaction-capable replica set; protected endpoints fail closed if MongoDB is unavailable.
 
 ## Repository and deployment status
 
