@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AiIntakeClientError, parseWorkloadDescription } from './aiIntake';
+import { AiIntakeClientError, parseRetryGuidance, parseWorkloadDescription } from './aiIntake';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -19,6 +19,57 @@ describe('AI intake API client', () => {
     await parseWorkloadDescription('Describe this workload');
     expect(fetch).toHaveBeenLastCalledWith('https://modelmeter.onrender.com/api/ai/parse-workload', expect.objectContaining({ method: 'POST' }));
   });
-  it('preserves backend status and safe codes', async () => { vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'AI_NOT_CONFIGURED', message: 'AI workload intake is not configured.' } }), { status: 503 }))); await expect(parseWorkloadDescription('test')).rejects.toMatchObject({ status: 503, code: 'AI_NOT_CONFIGURED' }); });
+  it('preserves backend status, safe codes, and structured retry guidance', async () => {
+    const retry = {
+      retryAfterSeconds: 45,
+      retryAt: '2026-12-18T11:00:45.000Z',
+      retryReason: 'provider_rate_limit',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'AI_PROVIDER_RATE_LIMITED',
+              message: 'The AI intake provider is temporarily rate limited.',
+              retry,
+            },
+          }),
+          { status: 429 },
+        ),
+      ),
+    );
+    await expect(parseWorkloadDescription('test')).rejects.toMatchObject({
+      status: 429,
+      code: 'AI_PROVIDER_RATE_LIMITED',
+      retry,
+    });
+  });
+
+  it('ignores malformed retry metadata gracefully', async () => {
+    expect(parseRetryGuidance({ retryAfterSeconds: 'soon', retryAt: 'invalid-date', retryReason: 'other' })).toBeUndefined();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'AI_PROVIDER_RATE_LIMITED',
+              message: 'The AI intake provider is temporarily rate limited.',
+              retry: { retryAfterSeconds: -5, retryAt: 'not-a-date' },
+            },
+          }),
+          { status: 429 },
+        ),
+      ),
+    );
+    await expect(parseWorkloadDescription('test')).rejects.toMatchObject({
+      status: 429,
+      code: 'AI_PROVIDER_RATE_LIMITED',
+      retry: undefined,
+    });
+  });
+
   it('returns a clear network failure', async () => { vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))); await expect(parseWorkloadDescription('test')).rejects.toBeInstanceOf(AiIntakeClientError); });
 });
