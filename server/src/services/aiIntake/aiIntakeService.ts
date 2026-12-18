@@ -1,4 +1,4 @@
-import { workloadExtractionSchema } from './extractionSchema.js';
+import { parseWorkloadExtraction } from './extractionSchema.js';
 import { GroqWorkloadProvider } from './groqProvider.js';
 import { AiIntakeError, type AiWorkloadProvider, type ProviderUsage, type WorkloadExtraction } from './types.js';
 import { groqQuotaService, GroqQuotaError } from '../groqQuotaService.js';
@@ -27,7 +27,7 @@ export class AiIntakeService {
         await this.quota!.settle(reservation.id, response.usage);
         settled = true;
       }
-      const parsed = workloadExtractionSchema.safeParse(response.raw);
+      const parsed = parseWorkloadExtraction(response.raw);
       if (!parsed.success) {
         console.warn('Groq extraction failed contract validation', {
           issues: parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),

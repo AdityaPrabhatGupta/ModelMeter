@@ -15,6 +15,7 @@ import { securityHeaders } from './middleware/securityHeaders.js';
  */
 export function createApp(clientOrigin: string = env.CLIENT_URL): express.Express {
   const instance = express();
+  instance.disable('x-powered-by');
   instance.use(cors({ origin: normalizeOrigin(clientOrigin) }));
   instance.set('trust proxy', 1);
   instance.use(securityHeaders);

@@ -5,7 +5,8 @@
     "skipLibCheck": true, "esModuleInterop": true, "allowSyntheticDefaultImports": true,
     "strict": true, "forceConsistentCasingInFileNames": true,
     "module": "ESNext", "moduleResolution": "Bundler", "resolveJsonModule": true,
-    "isolatedModules": true, "noEmit": true, "jsx": "react-jsx"
+    "isolatedModules": true, "noEmit": true, "jsx": "react-jsx",
+    "typeRoots": ["../node_modules/@types", "./node_modules/@types"]
   },
   "include": ["src"]
 }
