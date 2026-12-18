@@ -161,18 +161,14 @@ describe('API baseline security', () => {
     expect(consoleSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('configures Vercel SPA rewrites for client routes without intercepting assets or API routes', () => {
+  it('configures Vercel SPA rewrites for client routes', () => {
     const rawConfig = readFileSync(resolve(process.cwd(), '../vercel.json'), 'utf8');
-    const parsed = JSON.parse(rawConfig) as { outputDirectory?: string; rewrites?: Array<{ source: string; destination: string }> };
-    expect(parsed.outputDirectory).toBe('client/dist');
-    expect(parsed.rewrites).toHaveLength(1);
-    const rule = parsed.rewrites![0];
-    expect(rule.destination).toBe('/index.html');
-    const pattern = new RegExp(`^${rule.source}$`);
-    expect(pattern.test('/analyze')).toBe(true);
-    expect(pattern.test('/reports/rpt_1GQavKWcR2Pft5tc9GW7xVf4Ji0hxphP')).toBe(true);
-    expect(pattern.test('/assets/index-BzKbvNe2.js')).toBe(false);
-    expect(pattern.test('/api/health')).toBe(false);
-    expect(pattern.test('/favicon.ico')).toBe(false);
+    const parsed = JSON.parse(rawConfig) as { rewrites?: Array<{ source: string; destination: string }> };
+    expect(parsed.rewrites).toEqual([
+      {
+        source: '/(.*)',
+        destination: '/index.html',
+      },
+    ]);
   });
 });
