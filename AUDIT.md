@@ -6,7 +6,7 @@
 | Provider pricing provenance | `PRICING_SOURCES.md`, catalogue `verifiedAt` | Static review; dated 2026-12-15 | Needs periodic external re-verification |
 | Review-first AI intake & normalization | AI controller/service, `extractionSchema.ts`, `AiIntakeReview.tsx` | Automated backend/frontend tests + live Groq verification (local fixes pending redeployment) | Local remediation complete; redeploy pending |
 | Groq daily request/token quotas | `groqQuotaService.ts` | Unit tests + read-only Atlas inspection (`atlas-11cl7s-shard-0`, `21/21` reservations settled) | Verified on Atlas |
-| Public immutable report & SPA routing | Report model/service/controllers, `vercel.json` | Backend DTO verified live; `vercel.json` added locally for `/reports/:shareId` and `/analyze` | Local fix ready; Vercel redeploy required |
+| Public immutable report & SPA routing | Report model/service/controllers, `client/vercel.json` | Backend DTO verified live; `client/vercel.json` added for Vercel Root Directory `client` | Ready for post-deploy verification |
 | Social metadata/SVG | `reportController.ts` | Crawler HTML (`Twitterbot/1.0`) and `preview.svg` verified live on Render (`200`) | Verified live |
 | Lead capture and email | Lead model/controller/service and `LeadCapture.tsx` | Live `400` validation verified; UI form blocked until `vercel.json` deploys; Resend delivery unverified | Needs post-deploy UI check and authorized test mailbox |
 | Distributed limiting | `mongoRateLimit.ts`, middleware/models | Fail-closed route test + Atlas `ratelimitwindows` index check (`key_1_windowStart_1`, TTL `expiresAt_1`) | Verified in code and Atlas indexes |

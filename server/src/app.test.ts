@@ -162,7 +162,7 @@ describe('API baseline security', () => {
   });
 
   it('configures Vercel SPA rewrites for client routes', () => {
-    const rawConfig = readFileSync(resolve(process.cwd(), '../vercel.json'), 'utf8');
+    const rawConfig = readFileSync(resolve(process.cwd(), '../client/vercel.json'), 'utf8');
     const parsed = JSON.parse(rawConfig) as { rewrites?: Array<{ source: string; destination: string }> };
     expect(parsed.rewrites).toEqual([
       {
